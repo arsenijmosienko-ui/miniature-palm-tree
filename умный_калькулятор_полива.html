@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Умный калькулятор полива растений</title>
+<style>
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
+body {
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 100%);
+min-height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+padding: 20px;
+}
+.container {
+background: white;
+border-radius: 20px;
+box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+padding: 40px;
+max-width: 600px;
+width: 100%;
+}
+h1 {
+color: #2d6a4f;
+text-align: center;
+margin-bottom: 30px;
+}
+.form-group {
+margin-bottom: 20px;
+}
+label {
+display: block;
+margin-bottom: 8px;
+font-weight: 600;
+color: #1b4332;
+}
+select, input {
+width: 100%;
+padding: 12px 16px;
+border: 2px solid #b7e4c7;
+border-radius: 10px;
+font-size: 1rem;
+background: #f8faf9;
+}
+select:focus, input:focus {
+outline: none;
+border-color: #2d6a4f;
+}
+.error {
+border-color: #e76f51 !important;
+background: #fff5f3;
+}
+.error-message {
+color: #e76f51;
+font-size: 0.85rem;
+margin-top: 5px;
+min-height: 1.2em;
+}
+button {
+width: 100%;
+padding: 14px;
+background: #2d6a4f;
+color: white;
+border: none;
+border-radius: 10px;
+font-size: 1.1rem;
+font-weight: 600;
+cursor: pointer;
+margin-top: 10px;
+}
+button:hover {
+background: #1b4332;
+}
+.result-card {
+margin-top: 30px;
+padding: 25px;
+background: #f0faf3;
+border-radius: 15px;
+border: 1px solid #b7e4c7;
+display: none;
+}
+.result-card.visible {
+display: block;
+}
+.volume {
+font-size: 2.5rem;
+font-weight: 700;
+color: #2d6a4f;
+text-align: center;
+margin: 15px 0;
+}
+.level {
+display: inline-block;
+padding: 6px 18px;
+border-radius: 20px;
+font-weight: 600;
+margin: 10px 0;
+}
+.level.low { background: #d4edda; color: #155724; }
+.level.medium { background: #fff3cd; color: #856404; }
+.level.high { background: #f8d7da; color: #721c24; }
+.recommendation {
+background: white;
+padding: 15px;
+border-radius: 10px;
+margin-top: 15px;
+line-height: 1.6;
+}
+.info-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin: 15px 0;
+}
+.info-item {
+background: white;
+padding: 10px;
+border-radius: 8px;
+text-align: center;
+}
+.best-time {
+background: #e9f5e9;
+padding: 10px;
+border-radius: 10px;
+margin-top: 10px;
+text-align: center;
+font-weight: 500;
+border-left: 4px solid #2d6a4f;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💧 Умный калькулятор полива</h1>
+<form id="irrigationForm">
+<div class="form-group">
+<label>🌱 Культура</label>
+<select id="culture" required>
+<option value="">-- Выберите --</option>
+<option value="tomato">Томаты</option>
+<option value="cucumber">Огурцы</option>
+<option value="potato">Картофель</option>
+<option value="corn">Кукуруза</option>
+<option value="carrot">Морковь</option>
+<option value="cabbage">Капуста</option>
+<option value="onion">Лук</option>
+<option value="pepper">Перец</option>
+</select>
+<div class="error-message" id="cultureError"></div>
+</div>
+<div class="form-group">
+<label>🪨 Тип почвы</label>
+<select id="soil" required>
+<option value="">-- Выберите --</option>
+<option value="sandy">Песчаная</option>
+<option value="loamy">Суглинистая</option>
+<option value="clay">Глинистая</option>
+<option value="chernozem">Чернозём</option>
+</select>
+<div class="error-message" id="soilError"></div>
+</div>
+<div class="form-group">
+<label>🌡️ Температура (°C)</label>
+<input type="number" id="temperature" placeholder="например 28" step="0.1" required>
+<div class="error-message" id="tempError"></div>
+</div>
+<div class="form-group">
+<label>📏 Площадь (м²)</label>
+<input type="number" id="area" placeholder="например 50" step="0.1" required>
+<div class="error-message" id="areaError"></div>
+</div>
+<div class="form-group">
+<label>☀️ Дней без осадков</label>
+<input type="number" id="dryDays" placeholder="например 7" step="1" required>
+<div class="error-message" id="dryDaysError"></div>
+</div>
+<button type="submit">Рассчитать полив</button>
+</form>
+<div class="result-card" id="resultCard">
+<h2 style="text-align: center;">📊 Результат</h2>
+<div class="volume" id="totalVolume">0 л</div>
+<div style="text-align: center;"><span class="level" id="needLevel">Средний</span></div>
+<div class="info-grid">
+<div class="info-item">На 1 м²<div id="perSqMeter">0 л/м²</div></div>
+<div class="info-item">Базовая норма<div id="baseNorm">0 л/м²</div></div>
+</div>
+<div class="best-time" id="bestTimeAdvice">⏰ Оптимальное время полива</div>
+<div class="recommendation" id="recommendationText">Здесь будут советы</div>
+</div>
+</div>
+<script>
+// Данные культур
+const baseWater = {
+tomato: 5, cucumber: 6, potato: 4, corn: 5,
+carrot: 4, cabbage: 7, onion: 3, pepper: 4.5
+};
+const cultureNames = {
+tomato: 'Томаты', cucumber: 'Огурцы', potato: 'Картофель',
+corn: 'Кукуруза', carrot: 'Морковь', cabbage: 'Капуста',
+onion: 'Лук', pepper: 'Перец'
+};
+const soilNames = {
+sandy: 'песчаная', loamy: 'суглинистая',
+clay: 'глинистая', chernozem: 'чернозём'
+};
+
+// Советы по культурам
+function cultureAdvice(culture) {
+const map = {
+tomato: 'Томаты: полив под корень, редко (раз в 5–7 дней), обильно. Не мочить листья.',
+cucumber: 'Огурцы: полив тёплой водой каждые 2–3 дня, лучше капельный или под корень.',
+potato: 'Картофель: равномерно влажно, особенно во время цветения. Без застоя воды.',
+corn: 'Кукуруза: обильный полив при формировании початков. Любит дождевание.',
+carrot: 'Морковь: регулярно, без резких перепадов, иначе трескается.',
+cabbage: 'Капуста: полив каждые 3–4 дня, очень влаголюбива.',
+onion: 'Лук: умеренно, за 2–3 недели до уборки полив прекратить.',
+pepper: 'Перец: тёплой водой под корень, утром, не переувлажнять.'
+};
+return map[culture] || 'Полив умеренный, без пересушивания.';
+}
+
+// Время полива
+function bestTime(temp, dryDays) {
+if (temp > 28) return 'Поливайте рано утром (до 8:00) или поздно вечером (после 19:00), днём — ожоги и испарение.';
+if (temp > 20) return 'Лучше поливать утром (6:00–10:00), можно вечером, но не слишком поздно.';
+if (temp > 10) return 'Поливайте в первой половине дня, чтобы влага впиталась до вечера.';
+return 'При холоде поливайте в полдень и только при необходимости.';
+}
+
+// Коэффициенты
+function tempFactor(t) {
+if (t > 30) return 0.20;
+if (t >= 25) return 0.10;
+if (t >= 15) return 0;
+if (t >= 5) return -0.10;
+return -0.20;
+}
+function soilFactor(s) {
+if (s === 'sandy') return 0.15;
+if (s === 'clay') return -0.10;
+return 0;
+}
+function dryFactor(d) {
+if (d > 10) return 0.15;
+if (d > 5) return 0.10;
+if (d > 2) return 0.05;
+return 0;
+}
+
+// Очистка ошибок
+function clearErrors() {
+document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+}
+
+// Показать ошибку
+function showError(fieldId, msg) {
+const field = document.getElementById(fieldId);
+const errDiv = document.getElementById(fieldId + 'Error');
+if (field) field.classList.add('error');
+if (errDiv) errDiv.textContent = msg;
+}
+
+// Валидация
+function validate(culture, soil, temp, area, dry) {
+clearErrors();
+let ok = true;
+if (!culture) { showError('culture', 'Выберите культуру'); ok = false; }
+if (!soil) { showError('soil', 'Выберите тип почвы'); ok = false; }
+if (isNaN(temp) || temp === '') { showError('temperature', 'Введите температуру'); ok = false; }
+else if (temp < -10 || temp > 50) { showError('temperature', 'От -10 до 50°C'); ok = false; }
+if (isNaN(area) || area <= 0) { showError('area', 'Площадь должна быть >0'); ok = false; }
+else if (area > 10000) { showError('area', 'Не более 10000 м²'); ok = false; }
+if (isNaN(dry) || dry < 0) { showError('dryDays', 'Введите число дней'); ok = false; }
+else if (dry > 365) { showError('dryDays', 'Не более 365'); ok = false; }
+return ok;
+}
+
+// Главный расчёт
+function calculate() {
+const culture = document.getElementById('culture').value;
+const soil = document.getElementById('soil').value;
+const temperature = parseFloat(document.getElementById('temperature').value);
+const area = parseFloat(document.getElementById('area').value);
+const dryDays = parseInt(document.getElementById('dryDays').value, 10);
+
+if (!validate(culture, soil, temperature, area, dryDays)) {
+document.getElementById('resultCard').classList.remove('visible');
+return false;
+}
+
+const baseNorm = baseWater[culture];
+let volume = area * baseNorm;
+const tf = tempFactor(temperature);
+const sf = soilFactor(soil);
+const df = dryFactor(dryDays);
+volume = volume * (1 + tf) * (1 + sf) * (1 + df);
+const rounded = Math.round(volume);
+const perSq = volume / area;
+
+let needLevel, levelClass;
+if (perSq < 4.5) { needLevel = 'Низкий'; levelClass = 'low'; }
+else if (perSq <= 7) { needLevel = 'Средний'; levelClass = 'medium'; }
+else { needLevel = 'Высокий'; levelClass = 'high'; }
+
+// Рекомендации
+let recHtml = `<strong>🌿 Совет по культуре:</strong> ${cultureAdvice(culture)}<br><br>`;
+recHtml += `<strong>🪨 Особенности почвы:</strong> `;
+if (soil === 'sandy') recHtml += 'Песчаная почва: поливайте чаще, но меньшими порциями (разделите объём на 2–3 раза).';
+else if (soil === 'clay') recHtml += 'Глинистая почва: поливайте реже, чтобы не было застоя воды у корней.';
+else if (soil === 'chernozem') recHtml += 'Чернозём: отлично держит влагу, не переливайте.';
+else recHtml += 'Суглинок: оптимальный вариант, полив по стандарту.';
+recHtml += `<br><br>`;
+if (dryDays > 5) recHtml += `<strong>🔥 Засуха:</strong> Увеличьте частоту полива, первые поливы после засухи делайте небольшими.<br>`;
+if (temperature > 30) recHtml += `<strong>☀️ Жара:</strong> Обязательно мульчируйте почву (солома, трава) — это снизит испарение.<br>`;
+if (temperature < 10) recHtml += `<strong>❄️ Холод:</strong> Сильно сократите полив, чтобы не загнили корни.<br>`;
+recHtml += `<br><strong>💧 Общее правило:</strong> Лучше редко, но обильно (кроме песчаной почвы и огурцов).`;
+
+// Отображаем
+document.getElementById('totalVolume').innerHTML = rounded + ' л';
+document.getElementById('perSqMeter').innerHTML = perSq.toFixed(1) + ' л/м²';
+document.getElementById('baseNorm').innerHTML = baseNorm.toFixed(1) + ' л/м²';
+const levelSpan = document.getElementById('needLevel');
+levelSpan.textContent = needLevel;
+levelSpan.className = 'level ' + levelClass;
+document.getElementById('recommendationText').innerHTML = recHtml;
+document.getElementById('bestTimeAdvice').innerHTML = '⏰ ' + bestTime(temperature, dryDays);
+document.getElementById('resultCard').classList.add('visible');
+document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+return true;
+}
+
+// Вешаем событие
+const form = document.getElementById('irrigationForm');
+form.addEventListener('submit', function(e) {
+e.preventDefault();
+calculate();
+});
+
+// Сброс ошибок при вводе
+document.querySelectorAll('#culture, #soil, #temperature, #area, #dryDays').forEach(field => {
+field.addEventListener('input', function() {
+this.classList.remove('error');
+const errId = this.id + 'Error';
+const errDiv = document.getElementById(errId);
+if (errDiv) errDiv.textContent = '';
+});
+field.addEventListener('change', function() {
+this.classList.remove('error');
+const errId = this.id + 'Error';
+const errDiv = document.getElementById(errId);
+if (errDiv) errDiv.textContent = '';
+});
+});
+
+// Проверка при загрузке — скрыть результаты
+document.getElementById('resultCard').classList.remove('visible');
+</script>
+</body>
+</html>
